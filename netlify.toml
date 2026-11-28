@@ -1,0 +1,4 @@
+# Webgune estatikoa: ez dago build pausorik, karpeta nagusia argitaratzen da.
+[build]
+  publish = "."
+  command = ""

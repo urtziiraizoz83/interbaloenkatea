@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bitarte Katea</title>
+  <meta name="description" content="Bitarteen joko musikala, taldean · Juego musical de intervalos, en grupo">
+  <meta name="theme-color" content="#e8f5ec">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ MENUA ============ -->
+<nav class="menu">
+  <div class="brand"><span class="dot" aria-hidden="true">♪</span><span data-i18n="app_name"></span></div>
+  <div class="langs" role="group" aria-label="Hizkuntza / Idioma">
+    <button type="button" data-lang="eu">EUSK</button>
+    <button type="button" data-lang="es">CAST</button>
+  </div>
+</nav>
+
+<!-- ============ KONFIGURAZIOA ============ -->
+<section id="setup" class="screen">
+  <header class="hero">
+    <div class="logo" aria-hidden="true">♪</div>
+    <div>
+      <h1 data-i18n="app_name"></h1>
+      <p data-i18n="subtitle"></p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span class="step">1</span> <span data-i18n="players"></span></h2>
+      <form id="addForm" class="add">
+        <input id="nameInput" data-i18n-ph="name_ph" maxlength="60" autocomplete="off">
+        <button type="submit" data-i18n="add"></button>
+      </form>
+      <ol id="nameList" class="names"></ol>
+      <div class="row">
+        <button type="button" id="shuffleBtn" class="ghost" data-i18n="shuffle"></button>
+        <button type="button" id="clearBtn" class="ghost" data-i18n="clear"></button>
+      </div>
+      <p class="hint" data-i18n="order_hint"></p>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span> <span data-i18n="game"></span></h2>
+      <label class="field"><span data-i18n="duration"></span>
+        <input type="number" id="durationIn" min="1" max="180" step="1"></label>
+      <label class="field"><span data-i18n="limit"></span>
+        <input type="number" id="limitIn" min="5" max="120" step="1">
+        <small data-i18n="limit_hint"></small></label>
+      <label class="field"><span data-i18n="start_note"></span>
+        <select id="startIn"></select></label>
+      <label class="field"><span data-i18n="notation"></span>
+        <select id="notationIn">
+          <option value="solfeo">Do · Re · Mi</option>
+          <option value="letrak">C · D · E</option>
+        </select></label>
+      <label class="check"><input type="checkbox" id="downIn"> <span data-i18n="down_bonus"></span></label>
+      <label class="check"><input type="checkbox" id="rareIn"> <span id="rareLabel"></span></label>
+      <label class="check"><input type="checkbox" id="soundIn"> <span data-i18n="sound"></span></label>
+    </div>
+
+    <div class="card wide">
+      <div class="cardhead">
+        <h2><span class="step">3</span> <span data-i18n="intervals_h"></span></h2>
+        <div class="row tight">
+          <button type="button" id="ivAll" class="ghost small" data-i18n="all"></button>
+          <button type="button" id="ivNone" class="ghost small" data-i18n="none"></button>
+          <button type="button" id="ivReset" class="ghost small" data-i18n="reset_pts"></button>
+        </div>
+      </div>
+      <p class="hint" data-i18n="intervals_hint"></p>
+      <div id="intervalGrid" class="igrid"></div>
+    </div>
+  </div>
+
+  <div class="startbar">
+    <p id="setupError" class="error" role="alert"></p>
+    <button id="startBtn" class="primary big" data-i18n="start"></button>
+  </div>
+
+  <details class="help card">
+    <summary data-i18n="how"></summary>
+    <ul data-i18n-html="help"></ul>
+  </details>
+</section>
+
+<!-- ============ JOKOA ============ -->
+<section id="game" class="screen" hidden>
+  <header class="topbar">
+    <div class="clock">
+      <span class="lbl" data-i18n="remaining"></span>
+      <span id="gameClock">00:00</span>
+    </div>
+    <div id="roundInfo" class="round"></div>
+    <div class="actions">
+      <button id="pauseBtn" class="ghost"></button>
+      <button id="undoBtn" class="ghost" data-i18n="undo" disabled></button>
+      <button id="quitBtn" class="ghost" data-i18n="quit"></button>
+    </div>
+  </header>
+  <div id="banner" class="banner" data-i18n="banner" hidden></div>
+
+  <main class="stage">
+    <div class="card question" id="questionCard">
+      <div class="who">
+        <span class="lbl" data-i18n="turn"></span>
+        <strong id="qPlayer"></strong>
+        <span id="qRebound" class="badge" hidden></span>
+      </div>
+
+      <div class="formula">
+        <div class="fnote">
+          <span class="lbl" data-i18n="from_lbl"></span>
+          <span id="qFrom" class="notebig"></span>
+          <button id="hearBtn" class="hear" data-i18n="hear"></button>
+        </div>
+        <div class="fmid">
+          <div class="finterval">
+            <span id="qInt" class="intbig"></span>
+            <small id="qIntName"></small>
+          </div>
+          <div class="fdir up" id="qDirBox">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5V4M4.5 11.5 12 4l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="qDir" class="dir"></span>
+          </div>
+        </div>
+        <div class="fnote target" id="qTarget">
+          <span class="lbl" data-i18n="result_lbl"></span>
+          <span id="qTo" class="notebig">?</span>
+        </div>
+      </div>
+
+      <div class="turnbar"><div id="turnFill"></div></div>
+      <div class="turnmeta">
+        <span id="turnTime">0,0 s</span>
+        <span><span data-i18n="possible"></span> <b id="potPts">0</b></span>
+      </div>
+
+      <div class="judge">
+        <button id="okBtn" class="ok"><span data-i18n="ok_btn"></span> <kbd data-i18n="ok_key"></kbd></button>
+        <button id="badBtn" class="bad"><span data-i18n="bad_btn"></span> <kbd data-i18n="bad_key"></kbd></button>
+      </div>
+
+      <div id="feedback" class="feedback" hidden></div>
+      <div id="pauseOverlay" class="pause" hidden>
+        <div data-i18n="paused"></div>
+        <small data-i18n="paused_hint"></small>
+        <button id="resumeBtn" class="primary" data-i18n="continue"></button>
+      </div>
+    </div>
+
+    <aside class="card board">
+      <h2 data-i18n="scoreboard"></h2>
+      <ol id="board"></ol>
+    </aside>
+  </main>
+</section>
+
+<!-- ============ AMAIERA ============ -->
+<section id="end" class="screen" hidden>
+  <header class="hero">
+    <div class="logo" aria-hidden="true">🏆</div>
+    <div>
+      <h1 data-i18n="end_title"></h1>
+      <p id="endSummary"></p>
+    </div>
+  </header>
+  <div id="podium" class="podium"></div>
+  <div class="card">
+    <h2 data-i18n="ranking"></h2>
+    <div class="scroll"><table id="finalTable"></table></div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="dist_h"></h2>
+    <p class="hint" data-i18n="dist_hint"></p>
+    <div class="scroll"><table id="distTable" class="dist"></table></div>
+  </div>
+  <div class="startbar">
+    <button id="setupBtn" class="ghost big" data-i18n="setup_btn"></button>
+    <button id="againBtn" class="primary big" data-i18n="again"></button>
+  </div>
+</section>
+
+<script src="i18n.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+
+<!-- Bisitak kontatzeko (GoatCounter) -->
+<script data-goatcounter="https://interbaloenkatea.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
